@@ -17,7 +17,7 @@ function sanitized(event, target, plan) {
 function regular(path) {
   let stat
   try { stat = lstatSync(path) } catch (e) { if (e.code === 'ENOENT') return null;throw e }
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.uid !== process.getuid()) throw Error('保留清理文件归属无效')
+  if (!stat.isFile() || stat.isSymbolicLink() || process.platform !== 'win32' && stat.uid !== process.getuid()) throw Error('保留清理文件归属无效')
   return stat
 }
 function syncDirectory(path) { const fd = openSync(path, constants.O_RDONLY);try { fsyncSync(fd) } finally { closeSync(fd) } }
@@ -125,7 +125,7 @@ export class SourceRetention {
     this.validateJournal()
     mkdirSync(this.root, { recursive: true, mode: 0o700 })
     const stat = lstatSync(this.root)
-    if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || stat.mode & 0o077) throw Error('保留清理目录须为私有实际目录')
+    if (!stat.isDirectory() || stat.isSymbolicLink() || process.platform !== 'win32' && (stat.uid !== process.getuid() || stat.mode & 0o077)) throw Error('保留清理目录须为私有实际目录')
     const marker = join(this.root, 'owner.json'), expected = { component: 'mira-source-retention', hubRoot: realpathSync(this.store.root), version: 1 }
     if (regular(marker)) {
       if (JSON.stringify(JSON.parse(readFileSync(marker, 'utf8'))) !== JSON.stringify(expected)) throw Error('保留清理目录归属无效')

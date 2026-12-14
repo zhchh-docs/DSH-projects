@@ -531,7 +531,8 @@ export function createTools({ defineTool, store, driver, actions, files, devices
  * @param {{ name: string, visible: (input: { agent: any }) => boolean }[]} tools - every plugin tool and who may see it.
  */
 export function maskPluginTools(agent, tools) {
-  const offered = new Set(agent.ctx.tools.schemas().map(t => t.name))
+  // dsh 0.3.x renamed tools.schemas() to tools.getAll()
+  const offered = new Set((agent.ctx.tools.schemas?.() ?? agent.ctx.tools.getAll?.() ?? []).map(t => t.name))
   const denied = tools.filter(t => offered.has(t.name) && !t.visible({ agent })).map(t => t.name)
   if (denied.length) agent.ctx.tools.restrict({ deny: denied })
 }

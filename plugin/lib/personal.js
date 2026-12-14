@@ -524,8 +524,10 @@ function insideRoot(filePath, root) {
  */
 export function restrictPersonalAgent(agent, hubTools, attachmentRoot) {
   const allowed = new Set([...hubTools, ...PERSONAL_NATIVE_TOOLS, ...(attachmentRoot ? ['read'] : [])])
-  agent.ctx.tools.presentAs('native')
-  const denied = agent.ctx.tools.schemas().map(t => t.name).filter(name => !allowed.has(name))
+  // dsh 0.3.x removed tools.presentAs (moved to dsh-agent-tool-presentation); call only when available
+  agent.ctx.tools.presentAs?.('native')
+  // dsh 0.3.x renamed tools.schemas() to tools.getAll()
+  const denied = (agent.ctx.tools.schemas?.() ?? agent.ctx.tools.getAll?.() ?? []).map(t => t.name).filter(name => !allowed.has(name))
   if (denied.length) agent.ctx.tools.restrict({ deny: denied })
   agent.ctx.tools.guard(exec => {
     if (!allowed.has(exec.name)) return '个人助理不直接跑命令或改文件；要动手的事用 hub_task_open 交给项目，或由用户操作'

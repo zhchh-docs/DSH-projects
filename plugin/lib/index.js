@@ -1,3 +1,4 @@
+import './win-compat.js'
 import { registerGeminiSearch } from './gemini-search.js'
 /**
  * mira-projects: a Projects-style group chat for DSH.

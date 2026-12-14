@@ -32,9 +32,11 @@ export async function applyContainerNode(ctx) {
   })
   ctx.on('agent/created', ({ agent }) => {
     if (agent.id !== hello.sessionId) return
-    const inherited = ctx.tools.schemas().map(tool => tool.name).filter(name => name !== 'run_code')
+    // dsh 0.3.x renamed tools.schemas() to tools.getAll()
+    const inherited = (ctx.tools.schemas?.() ?? ctx.tools.getAll?.() ?? []).map(tool => tool.name).filter(name => name !== 'run_code')
     if (inherited.length) agent.ctx.tools.restrict({ deny: inherited })
-    agent.ctx.tools.presentAs('native')
+    // dsh 0.3.x removed tools.presentAs (moved to dsh-agent-tool-presentation); call only when available
+    agent.ctx.tools.presentAs?.('native')
     agent.ctx.systemPrompt.section({ name: 'mira-projects:container-role', order: 10100, interpolate: false, text: rolePrompt(project, hello.key) })
     agent.ctx.on('agent/error', ({ error }) => { turn.error = error || new Error('DSH turn failed') })
     for (const { definition } of defs) agent.ctx.tools.register(defineTool({ ...definition, execute: async (args, exec) => {
@@ -87,7 +89,7 @@ export async function applyContainerNode(ctx) {
     const resolved = await controller.resolveAgent(hello.sessionId)
     if ('error' in resolved) throw resolved.error
     const agent = resolved.agent
-    const unexpected = agent.ctx.tools.schemas().map(t => t.name).filter(name => !allowed.has(name))
+    const unexpected = (agent.ctx.tools.schemas?.() ?? agent.ctx.tools.getAll?.() ?? []).map(t => t.name).filter(name => !allowed.has(name))
     if (unexpected.length) throw new Error('Container preset exposed unexpected tools: ' + unexpected.join(','))
     await ctx.sessions.flush(agent.session)
     await remote.rpc({ op: 'ready' })

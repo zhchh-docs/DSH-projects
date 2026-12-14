@@ -21,9 +21,11 @@ export class PostgresSessionHost {
     const allowed = new Set(defs.map(t => t.definition.name))
     // Native tools could bypass the event log and fences. Until execution is
     // containerized, both their model visibility and actual dispatch are denied.
-    const native = this.ctx.tools.schemas().map(t => t.name).filter(name => name !== 'run_code')
+    // dsh 0.3.x renamed tools.schemas() to tools.getAll()
+    const native = (this.ctx.tools.schemas?.() ?? this.ctx.tools.getAll?.() ?? []).map(t => t.name).filter(name => name !== 'run_code')
     if (native.length) agent.ctx.tools.restrict({ deny: native })
-    agent.ctx.tools.presentAs('native')
+    // dsh 0.3.x removed tools.presentAs (moved to dsh-agent-tool-presentation); call only when available
+    agent.ctx.tools.presentAs?.('native')
     agent.ctx.tools.guard(exec => {
       const current = this.slots.get(agent.id)
       return current !== slot || slot.lost || this.stopped || !allowed.has(exec.name) ? '运行时会话只允许当前认领的项目平台工具' : undefined
@@ -93,7 +95,7 @@ export class PostgresSessionHost {
       agent = slot.agent = resolved.agent
       this.register(agent)
       if (slot.allowed) {
-        const unexpected = agent.ctx.tools.schemas().map(t => t.name).filter(name => !slot.allowed.has(name))
+        const unexpected = (agent.ctx.tools.schemas?.() ?? agent.ctx.tools.getAll?.() ?? []).map(t => t.name).filter(name => !slot.allowed.has(name))
         if (unexpected.length) throw new Error('DSH preset exposes tools outside the project platform: ' + unexpected.join(', '))
       }
       if (slot.lost || this.stopped) throw new Error('Host stopped before delivery')
